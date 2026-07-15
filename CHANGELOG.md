@@ -6,7 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-_Phase 4 will add debounced search, a settings screen, the remaining test suites, and CI._
+_All four build phases are complete. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for what's next._
+
+## [0.4.0] — 2026-07-15 — Phase 4: Search + Settings + Tests + Polish
+
+### Added
+- Search feature: `SearchState`, `SearchViewModel` (Combine `debounce` + `removeDuplicates`), and `SearchView` with `.searchable` covering idle / loading / results / no-results / error.
+- Settings domain (`AppTheme`, `ContentLanguage`, `AppSettings`) and persistence: `SettingsStore` (a `UserDefaults`-backed actor) + `SettingsRepositoryImpl`.
+- `ObserveSettingsUseCase`, `UpdateThemeUseCase`, `UpdateLanguageUseCase`.
+- Settings screen: appearance picker (drives `preferredColorScheme` app-wide via a `RootView` observation), content-language picker, and an About section.
+- `MovieRow`/`GenreChip` reuse across search and details; `AppTheme` → `ColorScheme` mapping.
+- Tests: `SettingsStore`, `SearchViewModel`, and `ToggleFavoriteUseCase` — 21 tests across 8 suites total.
+- Finalized documentation (`ARCHITECTURE`, `TESTING`, `LEARNING_NOTES`, `INTERVIEW_NOTES`, `ROADMAP`, `SCREENSHOTS` + light/dark screenshots), GitHub issue/PR templates, and a GitHub Actions `ios-ci.yml` (build + test on a simulator).
+
+### Changed
+- Home and Favorites re-subscribe to the favorites stream on each appear, so returning to a tab always shows current state.
+- Removed the last folder placeholder and its build-file exception; the project file is back to a clean synchronized-folder setup.
 
 ## [0.3.0] — 2026-07-15 — Phase 3: SwiftData Favorites + Details
 

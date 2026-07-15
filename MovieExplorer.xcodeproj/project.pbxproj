@@ -21,22 +21,9 @@
 		AA29070000000000000000B1 /* MovieExplorerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MovieExplorerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		52290C603007000000000001 /* Exceptions for "MovieExplorer" folder in "MovieExplorer" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Core/Storage/.gitkeep,
-			);
-			target = 52290C513006EE21008430B3 /* MovieExplorer */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		52290C543006EE21008430B3 /* MovieExplorer */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				52290C603007000000000001 /* Exceptions for "MovieExplorer" folder in "MovieExplorer" target */,
-			);
 			path = MovieExplorer;
 			sourceTree = "<group>";
 		};

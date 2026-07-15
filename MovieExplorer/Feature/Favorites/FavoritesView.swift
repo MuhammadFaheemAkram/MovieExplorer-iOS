@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// Favorites tab: a live, offline list of favorited movies backed by SwiftData.
-/// Supports swipe-to-delete and tapping through to details.
+/// Supports swipe-to-delete and tapping through to details. Favorites are
+/// re-observed on every appear so returning to the tab always shows the latest.
 struct FavoritesView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(Router.self) private var router
@@ -18,9 +19,8 @@ struct FavoritesView: View {
         content
             .navigationTitle("Favorites")
             .task {
-                guard viewModel == nil else { return }
-                let viewModel = environment.makeFavoritesViewModel()
-                self.viewModel = viewModel
+                let viewModel = self.viewModel ?? environment.makeFavoritesViewModel()
+                if self.viewModel == nil { self.viewModel = viewModel }
                 await viewModel.observe()
             }
     }

@@ -14,10 +14,10 @@ MovieExplorer is built in **strict, reviewable phases**. Each phase ends with a 
 |------:|-------|:------:|
 | 1 | Foundation: project config, folder structure, design system base, navigation, DI root, tab shell | ✅ Done |
 | 2 | Models + fake API + repository + Home (trending) | ✅ Done |
-| **3** | SwiftData favorites + movie details | ✅ Done |
-| 4 | Search + settings + tests + polish | ⬜ Planned |
+| 3 | SwiftData favorites + movie details | ✅ Done |
+| **4** | Search + settings + tests + polish | ✅ Done |
 
-See the phase write-ups in [`docs/`](docs/) — the latest is [`docs/PHASE_3_SUMMARY.md`](docs/PHASE_3_SUMMARY.md).
+All four phases are complete — see the per-phase write-ups in [`docs/`](docs/).
 
 ---
 
@@ -43,7 +43,7 @@ See the phase write-ups in [`docs/`](docs/) — the latest is [`docs/PHASE_3_SUM
 | UI | SwiftUI only |
 | State / observation | Observation framework (`@Observable`, `@State`, `@Environment`) |
 | Concurrency | `async/await`, `Task`, actors, `AsyncStream` |
-| Persistence | SwiftData (favorites) |
+| Persistence | SwiftData (favorites) · `UserDefaults` (settings) |
 | Preferences | `@AppStorage` behind a `SettingsStore` |
 | Dependency injection | Protocol-based, single composition root (`AppEnvironment`) via `@Environment` |
 | Networking | Protocol `MovieService` + `FakeMovieService` (bundled JSON + simulated latency) |
@@ -60,7 +60,7 @@ No third-party dependencies — everything uses first-party Apple frameworks.
 MovieExplorer uses a clean, layered architecture with a strict, one-directional data flow:
 
 ```
-SwiftUI View → @Observable ViewModel → UseCase → Repository → FakeMovieService / SwiftData
+SwiftUI View → @Observable ViewModel → UseCase → Repository → FakeMovieService / SwiftData / UserDefaults
        ↑___________________________ state / AsyncStream ___________________________|
 ```
 
@@ -78,7 +78,7 @@ SwiftUI View → @Observable ViewModel → UseCase → Repository → FakeMovieS
 - **Type-safe navigation:** a `Route` enum drives `navigationDestination`; detail screens are pushed, never tab roots.
 - **Concurrency:** UI-facing types are `@MainActor`; shared value types are `Sendable`.
 
-Detailed architecture docs land in `docs/ARCHITECTURE.md` (Phase 4).
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full breakdown.
 
 ---
 
@@ -92,7 +92,7 @@ MovieExplorer/
 │   ├── DesignSystem/   # Theme, color & type tokens, reusable state views
 │   ├── Networking/     # MovieService protocol, FakeMovieService, DTOs, JSON  ✅
 │   ├── Persistence/    # ModelContainer, FavoriteMovie @Model, FavoritesStore  ✅
-│   ├── Storage/        # SettingsStore (@AppStorage-backed)                    (Phase 4)
+│   ├── Storage/        # SettingsStore (UserDefaults-backed)                  ✅
 │   └── Navigation/     # Route enum + Router
 ├── Domain/
 │   ├── Model/          # Movie domain struct, AppTheme, ContentLanguage        (Phase 2+)
@@ -111,7 +111,7 @@ MovieExplorer/
     └── AppEnvironment.swift   # composition root: services → repositories → use cases
 ```
 
-Folders marked with a phase are scaffolded now and populated in that phase.
+All layers are now populated; the tree above is the final structure.
 
 ---
 
@@ -165,41 +165,39 @@ SwiftData is a modern, Swift-native layer built **on top of Core Data**. The map
 
 Because SwiftData is backed by Core Data, a migration to raw Core Data (or interop with an existing Core Data stack) is feasible without changing the domain layer — repositories hide the store behind a protocol.
 
+### Preferences
+
+Appearance and content-language preferences persist in **`UserDefaults`** behind a `SettingsStore` actor (views never read `UserDefaults` directly). They're exposed as an `AsyncStream<AppSettings>`; the appearance choice drives the app's `preferredColorScheme` immediately.
+
 ---
 
 ## ✅ Testing
 
-Unit tests use **Swift Testing** (`@Test`, `#expect`) with protocol-based fakes; the SwiftData favorites store is tested against an in-memory `ModelContainer`. Suites currently cover the trending/search use cases, `HomeViewModel`, `MovieDetailsViewModel`, and `FavoritesStore` (insert / read / remove / observe). See `docs/TESTING.md` (Phase 4).
+Unit tests use **Swift Testing** (`@Test`, `#expect`) with protocol-based fakes, an in-memory SwiftData `ModelContainer`, and isolated `UserDefaults` suites. **21 tests across 8 suites** cover the use cases (trending / search / toggle-favorite), the view models (`HomeViewModel`, `SearchViewModel`, `MovieDetailsViewModel`), and the stores (`FavoritesStore`, `SettingsStore`). See [`docs/TESTING.md`](docs/TESTING.md).
 
 ---
 
 ## 📚 Documentation
 
-- [`docs/PHASE_1_SUMMARY.md`](docs/PHASE_1_SUMMARY.md) — Phase 1 write-up ✅
-- [`docs/PHASE_2_SUMMARY.md`](docs/PHASE_2_SUMMARY.md) — Phase 2 write-up ✅
-- [`docs/PHASE_3_SUMMARY.md`](docs/PHASE_3_SUMMARY.md) — Phase 3 write-up ✅
-- `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/LEARNING_NOTES.md`, `docs/INTERVIEW_NOTES.md`, `docs/ROADMAP.md` — added across later phases
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md)
+- **Guides:** [`ARCHITECTURE`](docs/ARCHITECTURE.md) · [`TESTING`](docs/TESTING.md) · [`LEARNING_NOTES`](docs/LEARNING_NOTES.md) · [`INTERVIEW_NOTES`](docs/INTERVIEW_NOTES.md) · [`ROADMAP`](docs/ROADMAP.md) · [`SCREENSHOTS`](docs/SCREENSHOTS.md)
+- **Phase write-ups:** [Phase 1](docs/PHASE_1_SUMMARY.md) · [Phase 2](docs/PHASE_2_SUMMARY.md) · [Phase 3](docs/PHASE_3_SUMMARY.md) · [Phase 4](docs/PHASE_4_SUMMARY.md)
+- **Project:** [`CONTRIBUTING`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT`](CODE_OF_CONDUCT.md) · [`SECURITY`](SECURITY.md) · [`CHANGELOG`](CHANGELOG.md)
 
 ---
 
 ## 📸 Screenshots
 
-_Screenshots will be added as the UI is built out (see `docs/SCREENSHOTS.md` in a later phase)._
+Home in light and dark appearance (driven by the Settings screen). More in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md).
 
-| Home | Search | Favorites | Settings |
-|------|--------|-----------|----------|
-| _tbd_ | _tbd_ | _tbd_ | _tbd_ |
+| Light | Dark |
+|-------|------|
+| ![Home, light appearance](docs/screenshots/home-light.png) | ![Home, dark appearance](docs/screenshots/home-dark.png) |
 
 ---
 
 ## 🗺️ Roadmap
 
-- **Phase 2** — Trending movies via the fake service + repository + `HomeViewModel`
-- **Phase 3** — SwiftData favorites and the movie details screen
-- **Phase 4** — Debounced search, settings, full test suites, and CI
-
-A detailed roadmap lands in `docs/ROADMAP.md` (Phase 4).
+All four build phases are complete. Next steps — real TMDB networking, pagination, image caching, richer details, snapshot/UI tests, and localization — are tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ---
 
