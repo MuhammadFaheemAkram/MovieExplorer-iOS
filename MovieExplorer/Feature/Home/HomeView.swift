@@ -7,22 +7,77 @@
 
 import SwiftUI
 
-/// Home tab (placeholder).
-///
-/// The trending grid, `HomeViewModel` and its loading/empty/error states are
-/// implemented in Phase 2. For now this establishes the screen and its title so
-/// the tab shell is navigable end-to-end.
+/// Home tab: a 2-column grid of trending movies with explicit loading / empty /
+/// error states and pull-to-refresh. The view owns its view model but is
+/// otherwise stateless — it renders `viewModel.state` and forwards taps as
+/// intents (navigate, toggle favorite).
 struct HomeView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(Router.self) private var router
+    @State private var viewModel: HomeViewModel?
+
+    private let columns = [
+        GridItem(.flexible(), spacing: Theme.Spacing.medium),
+        GridItem(.flexible(), spacing: Theme.Spacing.medium)
+    ]
+
     var body: some View {
-        EmptyStateView(
-            icon: "film.stack",
-            title: "Trending",
-            message: "Trending movies will appear here."
-        )
-        .navigationTitle("Trending")
+        content
+            .navigationTitle("Trending")
+            .task {
+                // Build the view model once, from the composition root, then load.
+                guard viewModel == nil else { return }
+                let viewModel = environment.makeHomeViewModel()
+                self.viewModel = viewModel
+                await viewModel.load()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let viewModel {
+            switch viewModel.state {
+            case .loading:
+                LoadingView(message: "Loading trending movies…")
+            case .empty:
+                EmptyStateView(
+                    icon: "film.stack",
+                    title: "No Movies",
+                    message: "There are no trending movies right now."
+                )
+            case .error(let message):
+                ErrorView(message: message) {
+                    Task { await viewModel.load() }
+                }
+            case .loaded(let movies):
+                grid(of: movies, viewModel: viewModel)
+            }
+        } else {
+            LoadingView()
+        }
+    }
+
+    private func grid(of movies: [Movie], viewModel: HomeViewModel) -> some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: Theme.Spacing.large) {
+                ForEach(movies) { movie in
+                    MovieCard(
+                        movie: movie,
+                        onTap: { router.push(.movieDetails(id: movie.id)) },
+                        onToggleFavorite: { Task { await viewModel.toggleFavorite(movie) } }
+                    )
+                }
+            }
+            .padding(Theme.Spacing.medium)
+        }
+        .refreshable { await viewModel.refresh() }
     }
 }
 
 #Preview {
-    NavigationStack { HomeView() }
+    NavigationStack {
+        HomeView()
+            .environment(AppEnvironment())
+            .environment(Router())
+    }
 }

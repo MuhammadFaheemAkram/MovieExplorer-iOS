@@ -12,12 +12,12 @@ MovieExplorer is built in **strict, reviewable phases**. Each phase ends with a 
 
 | Phase | Scope | Status |
 |------:|-------|:------:|
-| **1** | Foundation: project config, folder structure, design system base, navigation, DI root, tab shell | ✅ Done |
-| 2 | Models + fake API + repository + Home (trending) | ⬜ Planned |
+| 1 | Foundation: project config, folder structure, design system base, navigation, DI root, tab shell | ✅ Done |
+| **2** | Models + fake API + repository + Home (trending) | ✅ Done |
 | 3 | SwiftData favorites + movie details | ⬜ Planned |
 | 4 | Search + settings + tests + polish | ⬜ Planned |
 
-See [`docs/PHASE_1_SUMMARY.md`](docs/PHASE_1_SUMMARY.md) for the current phase write-up.
+See the phase write-ups in [`docs/`](docs/) — the latest is [`docs/PHASE_2_SUMMARY.md`](docs/PHASE_2_SUMMARY.md).
 
 ---
 
@@ -90,7 +90,7 @@ MovieExplorer/
 ├── Core/
 │   ├── Common/         # AppError and shared utilities
 │   ├── DesignSystem/   # Theme, color & type tokens, reusable state views
-│   ├── Networking/     # MovieService protocol, FakeMovieService, DTOs, JSON  (Phase 2)
+│   ├── Networking/     # MovieService protocol, FakeMovieService, DTOs, JSON  ✅
 │   ├── Persistence/    # ModelContainer, FavoriteMovie @Model, FavoritesStore (Phase 3)
 │   ├── Storage/        # SettingsStore (@AppStorage-backed)                    (Phase 4)
 │   └── Navigation/     # Route enum + Router
@@ -142,7 +142,7 @@ Networking is modelled exactly like a real app so a live `URLSession` implementa
 - `FakeMovieService` implements it using **bundled JSON** decoded with `Codable`, and simulates latency with `Task.sleep`.
 - A `shouldThrowError` flag (off by default) makes it easy to exercise error states.
 
-_(Implemented in Phase 2.)_
+_(Implemented in Phase 2 ✅ — see `Core/Networking`.)_
 
 ---
 
@@ -176,6 +176,7 @@ Unit tests use **Swift Testing** (`@Test`, `#expect`, `#require`) with protocol-
 ## 📚 Documentation
 
 - [`docs/PHASE_1_SUMMARY.md`](docs/PHASE_1_SUMMARY.md) — Phase 1 write-up ✅
+- [`docs/PHASE_2_SUMMARY.md`](docs/PHASE_2_SUMMARY.md) — Phase 2 write-up ✅
 - `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/LEARNING_NOTES.md`, `docs/INTERVIEW_NOTES.md`, `docs/ROADMAP.md` — added across later phases
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md)
 

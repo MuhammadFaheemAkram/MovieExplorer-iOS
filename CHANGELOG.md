@@ -6,7 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-_Phase 2 will add the domain models, the fake API, the repository, and the Home (trending) screen._
+_Phase 3 will add SwiftData-backed favorites and the movie details screen._
+
+## [0.2.0] — 2026-07-15 — Phase 2: Models + Fake API + Repository + Home
+
+### Added
+- Domain `Movie` model, `Codable` `MovieDTO` (+ `CodingKeys`), and a DTO→domain mapper.
+- `MovieService` protocol with `FakeMovieService` backed by bundled `trending_movies.json`, simulated latency, and a `shouldThrowError` toggle.
+- `MovieRepository` protocol and `MovieRepositoryImpl` (network portion; favorites stubbed until Phase 3).
+- `GetTrendingMoviesUseCase`, `SearchMoviesUseCase`, and `GetMovieDetailsUseCase`, wired through `AppEnvironment`.
+- Home feature: `HomeState`, `HomeViewModel` (`@MainActor @Observable`), and a `LazyVGrid` `HomeView` with loading/empty/error states and pull-to-refresh.
+- Design-system components: `PosterImage`, `RatingBadge`, `FavoriteButton`, `MovieCard`.
+- `MovieExplorerTests` unit-test target (Swift Testing) covering the trending/search use cases and `HomeViewModel`, plus a shared scheme so the suite runs from the command line and CI.
 
 ## [0.1.0] — 2026-07-15 — Phase 1: Foundation
 

@@ -9,26 +9,40 @@ import SwiftUI
 
 /// Composition root.
 ///
-/// This is the single place where concrete services, repositories and use cases
-/// are constructed and wired together, then handed to the UI through the SwiftUI
+/// The single place where concrete services, repositories and use cases are
+/// constructed and wired together, then handed to the UI through the SwiftUI
 /// environment. Keeping construction here (never in views) is what makes the app
-/// testable: a test simply builds an `AppEnvironment` from fakes and injects it.
+/// testable: a test builds an `AppEnvironment` from a fake repository and injects
+/// it. View-model factories live here too, so views never assemble dependencies
+/// themselves.
 ///
-/// Wiring is intentionally empty in Phase 1 — the data and domain types it will
-/// assemble arrive in later phases. It's a reference type so a single shared
-/// instance flows through `@Environment`, and `@MainActor` because it vends
-/// UI-facing dependencies.
+/// It's a reference type so one shared instance flows through `@Environment`, and
+/// `@MainActor` because it vends UI-facing dependencies.
 @MainActor
 @Observable
 final class AppEnvironment {
-    // Dependencies are added here in later phases, following the flow
-    // services → repositories → use cases. For example (Phase 2+):
-    //
-    //   let movieService: MovieService
-    //   let movieRepository: MovieRepository
-    //   let getTrendingMovies: GetTrendingMoviesUseCase
-    //
-    // and view models will be created from these.
+    private let movieRepository: MovieRepository
 
-    init() {}
+    private let getTrendingMovies: GetTrendingMoviesUseCase
+    private let searchMovies: SearchMoviesUseCase
+    private let getMovieDetails: GetMovieDetailsUseCase
+
+    /// Production wiring: fake service → repository → use cases.
+    convenience init() {
+        self.init(movieRepository: MovieRepositoryImpl(service: FakeMovieService()))
+    }
+
+    /// Designated initializer. Tests and previews inject a fake repository here.
+    init(movieRepository: MovieRepository) {
+        self.movieRepository = movieRepository
+        self.getTrendingMovies = GetTrendingMoviesUseCase(repository: movieRepository)
+        self.searchMovies = SearchMoviesUseCase(repository: movieRepository)
+        self.getMovieDetails = GetMovieDetailsUseCase(repository: movieRepository)
+    }
+
+    // MARK: - View model factories
+
+    func makeHomeViewModel() -> HomeViewModel {
+        HomeViewModel(getTrendingMovies: getTrendingMovies)
+    }
 }
