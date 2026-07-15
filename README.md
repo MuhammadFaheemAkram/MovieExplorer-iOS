@@ -13,11 +13,11 @@ MovieExplorer is built in **strict, reviewable phases**. Each phase ends with a 
 | Phase | Scope | Status |
 |------:|-------|:------:|
 | 1 | Foundation: project config, folder structure, design system base, navigation, DI root, tab shell | ✅ Done |
-| **2** | Models + fake API + repository + Home (trending) | ✅ Done |
-| 3 | SwiftData favorites + movie details | ⬜ Planned |
+| 2 | Models + fake API + repository + Home (trending) | ✅ Done |
+| **3** | SwiftData favorites + movie details | ✅ Done |
 | 4 | Search + settings + tests + polish | ⬜ Planned |
 
-See the phase write-ups in [`docs/`](docs/) — the latest is [`docs/PHASE_2_SUMMARY.md`](docs/PHASE_2_SUMMARY.md).
+See the phase write-ups in [`docs/`](docs/) — the latest is [`docs/PHASE_3_SUMMARY.md`](docs/PHASE_3_SUMMARY.md).
 
 ---
 
@@ -91,7 +91,7 @@ MovieExplorer/
 │   ├── Common/         # AppError and shared utilities
 │   ├── DesignSystem/   # Theme, color & type tokens, reusable state views
 │   ├── Networking/     # MovieService protocol, FakeMovieService, DTOs, JSON  ✅
-│   ├── Persistence/    # ModelContainer, FavoriteMovie @Model, FavoritesStore (Phase 3)
+│   ├── Persistence/    # ModelContainer, FavoriteMovie @Model, FavoritesStore  ✅
 │   ├── Storage/        # SettingsStore (@AppStorage-backed)                    (Phase 4)
 │   └── Navigation/     # Route enum + Router
 ├── Domain/
@@ -105,7 +105,7 @@ MovieExplorer/
 │   ├── Home/           # HomeView + HomeViewModel + HomeState
 │   ├── Search/         # SearchView + SearchViewModel + SearchState
 │   ├── Favorites/      # FavoritesView + FavoritesViewModel + FavoritesState
-│   ├── Details/        # MovieDetailsView + view model + state                 (Phase 3)
+│   ├── Details/        # MovieDetailsView + view model + state                 ✅
 │   └── Settings/       # SettingsView + SettingsViewModel + SettingsState
 └── DI/
     └── AppEnvironment.swift   # composition root: services → repositories → use cases
@@ -148,7 +148,7 @@ _(Implemented in Phase 2 ✅ — see `Core/Networking`.)_
 
 ## 💾 How Local Persistence Works
 
-Favorites are stored with **SwiftData** (`@Model`) and exposed to the UI as the single source of truth via an `AsyncStream`. The Favorites screen reads from the store, so it works fully offline. _(Implemented in Phase 3.)_
+Favorites are stored with **SwiftData** (the `FavoriteMovie` `@Model`). A `@ModelActor` store (`FavoritesStore`) owns the `ModelContext` off the main actor and publishes changes as an `AsyncStream`, so the UI observes favorites as the single source of truth — the Favorites screen and the hearts on Home/Details stay live, and everything works fully offline. _(Implemented in Phase 3 ✅ — see `Core/Persistence`.)_
 
 ### SwiftData → Core Data note
 
@@ -169,7 +169,7 @@ Because SwiftData is backed by Core Data, a migration to raw Core Data (or inter
 
 ## ✅ Testing
 
-Unit tests use **Swift Testing** (`@Test`, `#expect`, `#require`) with protocol-based fakes; SwiftData is tested with an in-memory `ModelContainer`. Test suites are added from Phase 2 onward. See `docs/TESTING.md` (Phase 4).
+Unit tests use **Swift Testing** (`@Test`, `#expect`) with protocol-based fakes; the SwiftData favorites store is tested against an in-memory `ModelContainer`. Suites currently cover the trending/search use cases, `HomeViewModel`, `MovieDetailsViewModel`, and `FavoritesStore` (insert / read / remove / observe). See `docs/TESTING.md` (Phase 4).
 
 ---
 
@@ -177,6 +177,7 @@ Unit tests use **Swift Testing** (`@Test`, `#expect`, `#require`) with protocol-
 
 - [`docs/PHASE_1_SUMMARY.md`](docs/PHASE_1_SUMMARY.md) — Phase 1 write-up ✅
 - [`docs/PHASE_2_SUMMARY.md`](docs/PHASE_2_SUMMARY.md) — Phase 2 write-up ✅
+- [`docs/PHASE_3_SUMMARY.md`](docs/PHASE_3_SUMMARY.md) — Phase 3 write-up ✅
 - `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/LEARNING_NOTES.md`, `docs/INTERVIEW_NOTES.md`, `docs/ROADMAP.md` — added across later phases
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md)
 

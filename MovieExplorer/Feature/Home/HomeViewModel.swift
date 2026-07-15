@@ -12,18 +12,28 @@ import Observation
 ///
 /// `@MainActor` because it drives UI; `@Observable` so SwiftUI re-renders when
 /// state changes. State is `private(set)` — the view renders it but can only
-/// change it through intent methods (`load` / `refresh` / `toggleFavorite`),
-/// which keeps business logic out of the view.
+/// change it through intent methods. Favorite state is layered onto the trending
+/// movies from the observed favorites stream, so the hearts on Home cards reflect
+/// the SwiftData store (the single source of truth) and update live.
 @MainActor
 @Observable
 final class HomeViewModel {
     private(set) var state: HomeState = .loading
     private(set) var isRefreshing = false
+    private var favoriteIDs: Set<Int> = []
 
     private let getTrendingMovies: GetTrendingMoviesUseCase
+    private let observeFavorites: ObserveFavoritesUseCase
+    private let toggleFavoriteUseCase: ToggleFavoriteUseCase
 
-    init(getTrendingMovies: GetTrendingMoviesUseCase) {
+    init(
+        getTrendingMovies: GetTrendingMoviesUseCase,
+        observeFavorites: ObserveFavoritesUseCase,
+        toggleFavorite: ToggleFavoriteUseCase
+    ) {
         self.getTrendingMovies = getTrendingMovies
+        self.observeFavorites = observeFavorites
+        self.toggleFavoriteUseCase = toggleFavorite
     }
 
     func load() async {
@@ -37,19 +47,22 @@ final class HomeViewModel {
         await fetch(preservingContentOnError: true)
     }
 
-    /// Phase 2: optimistic, in-memory toggle for immediate feedback. Phase 3
-    /// routes this through a `ToggleFavoriteUseCase`, with SwiftData as the
-    /// single source of truth for favorite state.
+    /// Long-running: keeps `favoriteIDs` (and thus the cards) in sync with the store.
+    func observeFavoriteChanges() async {
+        for await favorites in observeFavorites() {
+            favoriteIDs = Set(favorites.map(\.id))
+            applyFavorites()
+        }
+    }
+
     func toggleFavorite(_ movie: Movie) async {
-        guard case .loaded(var movies) = state,
-              let index = movies.firstIndex(where: { $0.id == movie.id }) else { return }
-        movies[index].isFavorite.toggle()
-        state = .loaded(movies)
+        // Persist through the store; the observed stream updates the UI.
+        try? await toggleFavoriteUseCase(movie)
     }
 
     private func fetch(preservingContentOnError: Bool = false) async {
         do {
-            let movies = try await getTrendingMovies()
+            let movies = try await getTrendingMovies().map(applyingFavorite)
             state = movies.isEmpty ? .empty : .loaded(movies)
         } catch {
             // On refresh, keep any movies already on screen instead of replacing
@@ -57,6 +70,17 @@ final class HomeViewModel {
             if preservingContentOnError, case .loaded = state { return }
             state = .error(Self.message(for: error))
         }
+    }
+
+    private func applyFavorites() {
+        guard case .loaded(let movies) = state else { return }
+        state = .loaded(movies.map(applyingFavorite))
+    }
+
+    private func applyingFavorite(_ movie: Movie) -> Movie {
+        var movie = movie
+        movie.isFavorite = favoriteIDs.contains(movie.id)
+        return movie
     }
 
     private static func message(for error: Error) -> String {

@@ -9,16 +9,21 @@ import Foundation
 
 /// Default `MovieRepository`.
 ///
-/// Phase 2 implements the network portion by mapping DTOs from `MovieService`
-/// into domain models. The favorites methods are intentionally stubbed until
-/// Phase 3 wires SwiftData; keeping them here behind the protocol means callers
-/// never change when persistence arrives.
+/// Combines two data sources behind one protocol: the network (`MovieService`,
+/// mapped DTO→domain) and local favorites (`FavoritesStore`, SwiftData). Trending
+/// and search return movies with `isFavorite == false`; favorite state is layered
+/// in by the view models observing `observeFavorites()`, keeping the store the
+/// single source of truth for what's favorited.
 final class MovieRepositoryImpl: MovieRepository {
     private let service: MovieService
+    private let favoritesStore: FavoritesStore
 
-    init(service: MovieService) {
+    init(service: MovieService, favoritesStore: FavoritesStore) {
         self.service = service
+        self.favoritesStore = favoritesStore
     }
+
+    // MARK: - Network
 
     func trendingMovies() async throws -> [Movie] {
         try await service.trendingMovies().map { $0.toDomain() }
@@ -32,15 +37,27 @@ final class MovieRepositoryImpl: MovieRepository {
         try await service.movieDetails(id: id).toDomain()
     }
 
-    // MARK: - Favorites (stubbed until Phase 3)
+    // MARK: - Favorites (SwiftData)
 
     func observeFavorites() -> AsyncStream<[Movie]> {
-        AsyncStream { $0.finish() }
+        // Forward the store actor's stream through a stream we can return
+        // synchronously (the store call is async because it's actor-isolated).
+        AsyncStream { continuation in
+            let task = Task {
+                for await favorites in await favoritesStore.observe() {
+                    continuation.yield(favorites)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
-    func isFavorite(id: Int) async -> Bool { false }
+    func isFavorite(id: Int) async -> Bool {
+        await favoritesStore.isFavorite(id: id)
+    }
 
     func toggleFavorite(_ movie: Movie) async throws {
-        // No-op until Phase 3 persists favorites with SwiftData.
+        try await favoritesStore.toggle(movie)
     }
 }

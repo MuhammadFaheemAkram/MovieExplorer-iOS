@@ -25,9 +25,7 @@
 		52290C603007000000000001 /* Exceptions for "MovieExplorer" folder in "MovieExplorer" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Persistence/.gitkeep,
 				Core/Storage/.gitkeep,
-				Feature/Details/.gitkeep,
 			);
 			target = 52290C513006EE21008430B3 /* MovieExplorer */;
 		};
@@ -205,6 +203,7 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
 /* Begin PBXTargetDependency section */
 		AA29070000000000000000B8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;

@@ -10,7 +10,8 @@ import SwiftUI
 /// Home tab: a 2-column grid of trending movies with explicit loading / empty /
 /// error states and pull-to-refresh. The view owns its view model but is
 /// otherwise stateless — it renders `viewModel.state` and forwards taps as
-/// intents (navigate, toggle favorite).
+/// intents (navigate, toggle favorite). It loads trending movies and observes
+/// favorites concurrently so the hearts stay live.
 struct HomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(Router.self) private var router
@@ -25,11 +26,12 @@ struct HomeView: View {
         content
             .navigationTitle("Trending")
             .task {
-                // Build the view model once, from the composition root, then load.
                 guard viewModel == nil else { return }
                 let viewModel = environment.makeHomeViewModel()
                 self.viewModel = viewModel
-                await viewModel.load()
+                async let loaded: Void = viewModel.load()
+                async let observed: Void = viewModel.observeFavoriteChanges()
+                _ = await (loaded, observed)
             }
     }
 

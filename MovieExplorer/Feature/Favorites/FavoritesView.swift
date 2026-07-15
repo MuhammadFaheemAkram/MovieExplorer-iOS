@@ -7,21 +7,57 @@
 
 import SwiftUI
 
-/// Favorites tab (placeholder).
-///
-/// The SwiftData-backed favorites list (observed as the single source of truth,
-/// with swipe-to-delete and offline support) is implemented in Phase 3.
+/// Favorites tab: a live, offline list of favorited movies backed by SwiftData.
+/// Supports swipe-to-delete and tapping through to details.
 struct FavoritesView: View {
-    var body: some View {
-        EmptyStateView(
-            icon: "heart",
-            title: "Favorites",
-            message: "Movies you favorite will appear here."
-        )
-        .navigationTitle("Favorites")
-    }
-}
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(Router.self) private var router
+    @State private var viewModel: FavoritesViewModel?
 
-#Preview {
-    NavigationStack { FavoritesView() }
+    var body: some View {
+        content
+            .navigationTitle("Favorites")
+            .task {
+                guard viewModel == nil else { return }
+                let viewModel = environment.makeFavoritesViewModel()
+                self.viewModel = viewModel
+                await viewModel.observe()
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let viewModel {
+            switch viewModel.state {
+            case .loading:
+                LoadingView()
+            case .empty:
+                EmptyStateView(
+                    icon: "heart",
+                    title: "No Favorites Yet",
+                    message: "Movies you favorite will appear here — and stay available offline."
+                )
+            case .loaded(let movies):
+                List {
+                    ForEach(movies) { movie in
+                        Button {
+                            router.push(.movieDetails(id: movie.id))
+                        } label: {
+                            MovieRow(movie: movie)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .onDelete { offsets in
+                        let toRemove = offsets.map { movies[$0] }
+                        Task {
+                            for movie in toRemove { await viewModel.remove(movie) }
+                        }
+                    }
+                }
+                .listStyle(.plain)
+            }
+        } else {
+            LoadingView()
+        }
+    }
 }

@@ -6,7 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-_Phase 3 will add SwiftData-backed favorites and the movie details screen._
+_Phase 4 will add debounced search, a settings screen, the remaining test suites, and CI._
+
+## [0.3.0] — 2026-07-15 — Phase 3: SwiftData Favorites + Details
+
+### Added
+- `FavoriteMovie` SwiftData `@Model` and a `PersistenceController` `ModelContainer` factory (with an in-memory option for tests).
+- `FavoritesStore`, a `@ModelActor` that owns its `ModelContext` off the main actor and streams favorite changes via `AsyncStream` — the single source of truth for favorites.
+- `@Model` ↔ domain mappers (`FavoriteMovieMapper`).
+- `ObserveFavoritesUseCase` and `ToggleFavoriteUseCase`; favorites wired through `MovieRepositoryImpl` and `AppEnvironment`.
+- Favorites feature: `FavoritesState`, `FavoritesViewModel`, and an offline `FavoritesView` with swipe-to-delete.
+- Details feature: `MovieDetailsState`, `MovieDetailsViewModel`, and `MovieDetailsView` (backdrop hero, rating, genres, overview, persisted favorite toggle), reached via `Route.movieDetails(id:)`.
+- Favorite hearts on Home cards now reflect the store live via observation.
+- Design-system components: `MovieRow` and `GenreChip`.
+- `FavoritesStoreTests` (in-memory container: insert / read / remove / observe) and `MovieDetailsViewModelTests`; `HomeViewModelTests` updated for the observed-favorites wiring.
 
 ## [0.2.0] — 2026-07-15 — Phase 2: Models + Fake API + Repository + Home
 

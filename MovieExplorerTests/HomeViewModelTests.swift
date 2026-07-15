@@ -13,7 +13,11 @@ import Testing
 struct HomeViewModelTests {
 
     private func makeViewModel(_ repo: FakeMovieRepository) -> HomeViewModel {
-        HomeViewModel(getTrendingMovies: GetTrendingMoviesUseCase(repository: repo))
+        HomeViewModel(
+            getTrendingMovies: GetTrendingMoviesUseCase(repository: repo),
+            observeFavorites: ObserveFavoritesUseCase(repository: repo),
+            toggleFavorite: ToggleFavoriteUseCase(repository: repo)
+        )
     }
 
     @Test("load: loading → loaded on success")
@@ -50,20 +54,17 @@ struct HomeViewModelTests {
         #expect(viewModel.state == .error(AppError.network.errorDescription ?? ""))
     }
 
-    @Test("toggleFavorite flips the movie in the loaded state")
+    @Test("toggleFavorite persists the movie through the repository")
     func toggleFavorite() async {
         let repo = FakeMovieRepository()
-        let movie = Movie.fixture(id: 1, isFavorite: false)
+        let movie = Movie.fixture(id: 1)
         repo.trendingResult = .success([movie])
         let viewModel = makeViewModel(repo)
         await viewModel.load()
 
         await viewModel.toggleFavorite(movie)
 
-        guard case .loaded(let movies) = viewModel.state else {
-            Issue.record("Expected loaded state")
-            return
-        }
-        #expect(movies.first?.isFavorite == true)
+        #expect(repo.toggleCallCount == 1)
+        #expect(repo.lastToggledMovie == movie)
     }
 }

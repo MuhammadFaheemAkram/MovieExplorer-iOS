@@ -12,7 +12,7 @@ import SwiftUI
 /// Each tab embeds its own `NavigationStack` bound to a dedicated `Router`, so
 /// navigation state is isolated per tab (a push in Home never affects Search).
 /// The shared `Route` destination is installed once per stack; `movieDetails`
-/// resolves to a placeholder until the Details screen ships in Phase 3.
+/// resolves to the Details screen.
 struct RootView: View {
     @State private var homeRouter = Router()
     @State private var searchRouter = Router()
@@ -65,14 +65,7 @@ struct RootView: View {
     private func destination(for route: Route) -> some View {
         switch route {
         case .movieDetails(let id):
-            // Placeholder until the Details screen is implemented in Phase 3.
-            EmptyStateView(
-                icon: "film",
-                title: "Movie #\(id)",
-                message: "Movie details arrive in a later phase."
-            )
-            .navigationTitle("Details")
-            .navigationBarTitleDisplayMode(.inline)
+            MovieDetailsView(movieID: id)
         }
     }
 }

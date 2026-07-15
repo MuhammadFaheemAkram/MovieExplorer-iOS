@@ -22,6 +22,8 @@ final class FakeMovieRepository: MovieRepository, @unchecked Sendable {
     private(set) var trendingCallCount = 0
     private(set) var searchCallCount = 0
     private(set) var lastSearchQuery: String?
+    private(set) var toggleCallCount = 0
+    private(set) var lastToggledMovie: Movie?
 
     func trendingMovies() async throws -> [Movie] {
         trendingCallCount += 1
@@ -41,8 +43,12 @@ final class FakeMovieRepository: MovieRepository, @unchecked Sendable {
         return match
     }
 
-    // Favorites are not exercised in Phase 2 tests.
+    // Favorites: the SwiftData store is covered directly by FavoritesStoreTests;
+    // here we just spy on toggle so view-model wiring can be verified.
     func observeFavorites() -> AsyncStream<[Movie]> { AsyncStream { $0.finish() } }
     func isFavorite(id: Int) async -> Bool { false }
-    func toggleFavorite(_ movie: Movie) async throws {}
+    func toggleFavorite(_ movie: Movie) async throws {
+        toggleCallCount += 1
+        lastToggledMovie = movie
+    }
 }
