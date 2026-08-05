@@ -52,6 +52,7 @@ struct RootView: View {
             .environment(settingsRouter)
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
+        .tint(Color.brand)
         .preferredColorScheme(colorScheme)
         .task {
             // RootView never disappears, so this observation lives for the app's
