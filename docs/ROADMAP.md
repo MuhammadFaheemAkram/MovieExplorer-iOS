@@ -4,7 +4,7 @@ MovieExplorer's four build phases are complete. This lists sensible next steps, 
 
 ## Networking
 
-- Replace `FakeMovieService` with a real `URLSession`-based client hitting TMDB (or similar). Thanks to the `MovieService` protocol, no callers change.
+- ~~Replace `FakeMovieService` with a real `URLSession`-based client~~ ✅ Phase 5: the Movie Explorer API (our own FastAPI backend). Next: paging with `offset` / `total`, an offline cache, and retrying poster images that failed to load.
 - Add pagination / infinite scroll to trending and search.
 - Image caching for posters/backdrops (a small `URLCache` or a lightweight cache layer behind `PosterImage`).
 - Request cancellation and retry/backoff policies.

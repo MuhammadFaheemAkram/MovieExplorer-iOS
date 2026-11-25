@@ -43,12 +43,44 @@ final class FakeMovieRepository: MovieRepository, @unchecked Sendable {
         return match
     }
 
-    // Favorites: the SwiftData store is covered directly by FavoritesStoreTests;
-    // here we just spy on toggle so view-model wiring can be verified.
+    // Favorites: the real repository is covered by MovieRepositoryImplTests;
+    // here we just spy on the calls so view-model wiring can be verified.
     func observeFavorites() -> AsyncStream<[Movie]> { AsyncStream { $0.finish() } }
+    func refreshFavorites() async throws {
+        refreshFavoritesCallCount += 1
+        if let refreshFavoritesError { throw refreshFavoritesError }
+    }
     func isFavorite(id: Int) async -> Bool { false }
     func toggleFavorite(_ movie: Movie) async throws {
         toggleCallCount += 1
         lastToggledMovie = movie
     }
+
+    // MARK: - API integration: writes
+
+    var writeError: Error?
+    var refreshFavoritesError: Error?
+    private(set) var refreshFavoritesCallCount = 0
+    private(set) var createdDrafts: [MovieDraft] = []
+    private(set) var updatedDrafts: [(id: Int, draft: MovieDraft)] = []
+    private(set) var deletedIDs: [Int] = []
+
+    func createMovie(_ draft: MovieDraft) async throws -> Movie {
+        if let writeError { throw writeError }
+        createdDrafts.append(draft)
+        return .fixture(id: 100, title: draft.title)
+    }
+
+    func updateMovie(id: Int, _ draft: MovieDraft) async throws -> Movie {
+        if let writeError { throw writeError }
+        updatedDrafts.append((id, draft))
+        return .fixture(id: id, title: draft.title)
+    }
+
+    func deleteMovie(id: Int) async throws {
+        if let writeError { throw writeError }
+        deletedIDs.append(id)
+    }
+
+    func observeCatalogChanges() -> AsyncStream<Int> { AsyncStream { $0.finish() } }
 }

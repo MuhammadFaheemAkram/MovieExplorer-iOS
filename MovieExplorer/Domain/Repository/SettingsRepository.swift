@@ -16,4 +16,5 @@ protocol SettingsRepository: Sendable {
     func observeSettings() -> AsyncStream<AppSettings>
     func updateTheme(_ theme: AppTheme) async
     func updateLanguage(_ language: ContentLanguage) async
+    func updateMovieManagement(_ enabled: Bool) async
 }

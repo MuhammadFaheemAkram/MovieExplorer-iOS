@@ -8,22 +8,23 @@
 import Testing
 @testable import MovieExplorer
 
-/// Exercises the toggle use case end-to-end through the real repository and an
-/// in-memory SwiftData store, confirming it adds then removes.
+/// API integration: toggling goes to the SERVER (PUT / DELETE /favorites/{id});
+/// the movie's visible `isFavorite` decides which one.
 @Suite("ToggleFavoriteUseCase")
 struct ToggleFavoriteUseCaseTests {
-
     @Test("adds a movie, then removes it on a second toggle")
     func addsThenRemoves() async throws {
-        let store = FavoritesStore(modelContainer: PersistenceController.makeContainer(inMemory: true))
-        let repository = MovieRepositoryImpl(service: FakeMovieService(), favoritesStore: store)
+        let service = FakeMovieService()
+        let repository = MovieRepositoryImpl(service: service)
         let toggle = ToggleFavoriteUseCase(repository: repository)
-        let movie = Movie.fixture(id: 1)
 
-        try await toggle(movie)
-        #expect(await store.isFavorite(id: 1) == true)
+        try await toggle(.fixture(id: 1, isFavorite: false))
+        #expect(await service.favoriteIDs == [1])
+        #expect(await repository.isFavorite(id: 1) == true)
 
-        try await toggle(movie)
-        #expect(await store.isFavorite(id: 1) == false)
+        try await toggle(.fixture(id: 1, isFavorite: true))
+        #expect(await service.favoriteIDs == [])
+        #expect(await repository.isFavorite(id: 1) == false)
+        #expect(await service.requestLog == ["PUT favorites/1", "DELETE favorites/1"])
     }
 }

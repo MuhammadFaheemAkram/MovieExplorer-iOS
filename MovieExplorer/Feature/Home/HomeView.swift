@@ -16,6 +16,7 @@ struct HomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(Router.self) private var router
     @State private var viewModel: HomeViewModel?
+    @State private var isAddingMovie = false
 
     private let columns = [
         GridItem(.flexible(), spacing: Theme.Spacing.medium),
@@ -25,16 +26,35 @@ struct HomeView: View {
     var body: some View {
         content
             .navigationTitle("Trending")
-            .task {
-                if let viewModel {
-                    await viewModel.observeFavoriteChanges()
-                } else {
-                    let viewModel = environment.makeHomeViewModel()
-                    self.viewModel = viewModel
-                    async let loaded: Void = viewModel.load()
-                    async let observed: Void = viewModel.observeFavoriteChanges()
-                    _ = await (loaded, observed)
+            .toolbar {
+                if viewModel?.isMovieManagementEnabled == true {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            isAddingMovie = true
+                        } label: {
+                            Label("Add Movie", systemImage: "plus")
+                        }
+                        .accessibilityIdentifier("home.addMovie")
+                    }
                 }
+            }
+            .sheet(isPresented: $isAddingMovie) {
+                MovieFormView(mode: .add) { created in
+                    // Show the new movie straight away, as the Android app does.
+                    router.push(.movieDetails(id: created.id))
+                }
+            }
+            .task {
+                let isFirstAppearance = viewModel == nil
+                let viewModel = self.viewModel ?? environment.makeHomeViewModel()
+                self.viewModel = viewModel
+                // These observations end when the view disappears and start
+                // again when it comes back; only the first load is one-off.
+                async let favorites: Void = viewModel.observeFavoriteChanges()
+                async let catalog: Void = viewModel.observeCatalogChangesAndReload()
+                async let setting: Void = viewModel.observeManagementSetting()
+                if isFirstAppearance { await viewModel.load() }
+                _ = await (favorites, catalog, setting)
             }
     }
 

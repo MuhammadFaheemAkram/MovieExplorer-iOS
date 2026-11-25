@@ -7,24 +7,38 @@
 
 import Foundation
 
-/// Maps a network `MovieDTO` into the domain `Movie`.
+/// Network `MovieDTO` -> domain `Movie`, and `MovieDraft` -> request body.
 ///
-/// The mapping lives in the data layer (not on the DTO or the domain type) so
-/// each model stays ignorant of the others. `isFavorite` is passed in by the
-/// repository because favorite state is owned by the local store (SwiftData),
-/// never by the network response.
+/// The mapping lives in the data layer, so neither the DTO nor the domain
+/// type knows about the other.
 extension MovieDTO {
-    func toDomain(isFavorite: Bool = false) -> Movie {
+    /// `isFavorite` defaults to what the server says; the favorites list can
+    /// override it (a movie from `GET /favorites` is a favorite by definition).
+    func toDomain(isFavorite: Bool? = nil) -> Movie {
         Movie(
             id: id,
             title: title,
             overview: overview,
-            posterURL: posterURL.flatMap { URL(string: $0) },
-            backdropURL: backdropURL.flatMap { URL(string: $0) },
-            rating: voteAverage,
-            releaseYear: String(releaseDate.prefix(4)),
+            posterURL: URL(string: posterURL),
+            backdropURL: URL(string: backdropURL),
+            rating: rating,
+            releaseYear: String(releaseYear),
             genres: genres,
-            isFavorite: isFavorite
+            isFavorite: isFavorite ?? self.isFavorite
+        )
+    }
+}
+
+extension MovieDraft {
+    func toRequestDTO() -> MovieRequestDTO {
+        MovieRequestDTO(
+            title: title,
+            overview: overview,
+            posterURL: posterURL,
+            backdropURL: backdropURL,
+            rating: rating,
+            releaseYear: releaseYear,
+            genres: genres
         )
     }
 }

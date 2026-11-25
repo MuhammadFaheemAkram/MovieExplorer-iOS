@@ -32,7 +32,8 @@ CI runs the same command on every push/PR (see [`.github/workflows/ios-ci.yml`](
 ## Techniques
 
 - **Protocol fakes.** `FakeMovieRepository` provides canned results and call spies (`toggleCallCount`, `lastSearchQuery`) so use cases and view models are tested in isolation. A `Movie.fixture(...)` factory keeps tests focused on behaviour.
-- **In-memory SwiftData.** `PersistenceController.makeContainer(inMemory: true)` gives each store test a fresh, disk-free container. `FavoritesStore.observe()` is asserted deterministically by pulling successive values from its `AsyncStream` iterator.
+- **A fake server (Phase 5).** `FakeMovieService` is an in-memory `MovieService` (an actor) that behaves like the API: favorites newest first, delete removes the favorite. The REAL `MovieRepositoryImpl` is tested on top of it.
+- **Recorded API responses (Phase 5).** `MovieExplorerTests/Fixtures/*.json` were saved from the running API with `curl`. `APIClientTests` feeds them through a `URLProtocol` stub to `RemoteMovieService`, so a renamed field or a changed error shape fails a test, not the app. These tests are `.serialized` because the stub is shared.
 - **Isolated `UserDefaults`.** `SettingsStore(suiteName:)` uses a unique suite per test, cleaned up afterwards, so device defaults are never touched.
 - **Reliable async debounce tests.** `SearchViewModel` takes an injectable `debounceMilliseconds` (tiny in tests); synchronous outcomes (blank → idle) are asserted directly, timed ones after a generous wait.
 - **`@MainActor` suites** for view models, since they're main-actor isolated.

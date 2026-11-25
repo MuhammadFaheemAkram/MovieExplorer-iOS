@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists/1.0.dtd">
+<!--
+    API integration: merged into the Info.plist Xcode generates
+    (GENERATE_INFOPLIST_FILE stays on; INFOPLIST_FILE points here).
+
+    App Transport Security blocks plain http:// by default. The local
+    Movie Explorer API runs on http://, so http is allowed ONLY for local
+    network addresses: 127.0.0.1 on the Simulator, the Mac's 192.168.x.x
+    from an iPhone on the same Wi-Fi. Internet hosts still need https.
+    (Android's counterpart: res/xml/network_security_config.xml.)
+
+    Kept OUTSIDE the MovieExplorer/ folder on purpose: that folder is a
+    synchronized group, so a plist inside it would also be copied into
+    the app as a resource ("Multiple commands produce Info.plist").
+-->
+<plist version="1.0">
+<dict>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+</dict>
+</plist>

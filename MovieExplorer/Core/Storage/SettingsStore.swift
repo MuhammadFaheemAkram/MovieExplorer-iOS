@@ -43,10 +43,17 @@ actor SettingsStore {
         notifyObservers()
     }
 
+    func updateMovieManagement(_ enabled: Bool) {
+        defaults.set(enabled, forKey: Keys.movieManagement)
+        notifyObservers()
+    }
+
     private func current() -> AppSettings {
         let theme = defaults.string(forKey: Keys.theme).flatMap(AppTheme.init(rawValue:)) ?? .system
         let language = defaults.string(forKey: Keys.language).flatMap(ContentLanguage.init(rawValue:)) ?? .en
-        return AppSettings(theme: theme, language: language)
+        // bool(forKey:) is false when the key was never set: off by default.
+        let movieManagement = defaults.bool(forKey: Keys.movieManagement)
+        return AppSettings(theme: theme, language: language, movieManagementEnabled: movieManagement)
     }
 
     private func notifyObservers() {
@@ -63,5 +70,6 @@ actor SettingsStore {
     private enum Keys {
         static let theme = "settings.theme"
         static let language = "settings.language"
+        static let movieManagement = "settings.movieManagement"
     }
 }

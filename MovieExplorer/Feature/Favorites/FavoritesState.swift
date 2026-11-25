@@ -14,4 +14,6 @@ enum FavoritesState: Equatable, Sendable {
     case loading
     case empty
     case loaded([Movie])
+    /// API integration: the favorites are on the server, so loading can fail.
+    case error(String)
 }

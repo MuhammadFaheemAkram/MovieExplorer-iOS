@@ -12,4 +12,8 @@ import Foundation
 struct AppSettings: Sendable, Equatable {
     var theme: AppTheme = .system
     var language: ContentLanguage = .en
+    /// API integration: shows the Add / Edit / Delete buttons. Off by default.
+    /// It only HIDES the buttons: the API has no login yet, so it is a UI
+    /// switch, not security (the same as the Android app).
+    var movieManagementEnabled: Bool = false
 }

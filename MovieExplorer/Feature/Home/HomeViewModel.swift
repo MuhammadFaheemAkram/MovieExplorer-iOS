@@ -20,20 +20,30 @@ import Observation
 final class HomeViewModel {
     private(set) var state: HomeState = .loading
     private(set) var isRefreshing = false
-    private var favoriteIDs: Set<Int> = []
+    /// API integration: Settings > Manage movies (shows the "+" button).
+    private(set) var isMovieManagementEnabled = false
+    /// nil until the favorites are known: until then the server's own
+    /// `isFavorite` on each movie is used as it is.
+    private var favoriteIDs: Set<Int>?
 
     private let getTrendingMovies: GetTrendingMoviesUseCase
     private let observeFavorites: ObserveFavoritesUseCase
     private let toggleFavoriteUseCase: ToggleFavoriteUseCase
+    private let observeCatalogChanges: ObserveCatalogChangesUseCase
+    private let observeSettings: ObserveSettingsUseCase
 
     init(
         getTrendingMovies: GetTrendingMoviesUseCase,
         observeFavorites: ObserveFavoritesUseCase,
-        toggleFavorite: ToggleFavoriteUseCase
+        toggleFavorite: ToggleFavoriteUseCase,
+        observeCatalogChanges: ObserveCatalogChangesUseCase,
+        observeSettings: ObserveSettingsUseCase
     ) {
         self.getTrendingMovies = getTrendingMovies
         self.observeFavorites = observeFavorites
         self.toggleFavoriteUseCase = toggleFavorite
+        self.observeCatalogChanges = observeCatalogChanges
+        self.observeSettings = observeSettings
     }
 
     func load() async {
@@ -55,8 +65,22 @@ final class HomeViewModel {
         }
     }
 
+    /// API integration: a movie was added, edited or deleted (here or on
+    /// another screen): reload, keeping the current grid if that fails.
+    func observeCatalogChangesAndReload() async {
+        for await _ in observeCatalogChanges() {
+            await fetch(preservingContentOnError: true)
+        }
+    }
+
+    func observeManagementSetting() async {
+        for await settings in observeSettings() {
+            isMovieManagementEnabled = settings.movieManagementEnabled
+        }
+    }
+
     func toggleFavorite(_ movie: Movie) async {
-        // Persist through the store; the observed stream updates the UI.
+        // The server first; the favorites stream then updates every screen.
         try? await toggleFavoriteUseCase(movie)
     }
 
@@ -78,6 +102,7 @@ final class HomeViewModel {
     }
 
     private func applyingFavorite(_ movie: Movie) -> Movie {
+        guard let favoriteIDs else { return movie }
         var movie = movie
         movie.isFavorite = favoriteIDs.contains(movie.id)
         return movie

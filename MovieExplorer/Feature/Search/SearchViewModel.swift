@@ -23,11 +23,17 @@ final class SearchViewModel {
     private(set) var state: SearchState = .idle
 
     private let searchMovies: SearchMoviesUseCase
+    private let observeCatalogChanges: ObserveCatalogChangesUseCase?
     private let subject = PassthroughSubject<String, Never>()
     private var cancellable: AnyCancellable?
 
-    init(searchMovies: SearchMoviesUseCase, debounceMilliseconds: Int = 300) {
+    init(
+        searchMovies: SearchMoviesUseCase,
+        observeCatalogChanges: ObserveCatalogChangesUseCase? = nil,
+        debounceMilliseconds: Int = 300
+    ) {
         self.searchMovies = searchMovies
+        self.observeCatalogChanges = observeCatalogChanges
         cancellable = subject
             .debounce(for: .milliseconds(debounceMilliseconds), scheduler: DispatchQueue.main)
             .removeDuplicates()
@@ -42,6 +48,16 @@ final class SearchViewModel {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { state = .idle }
         subject.send(trimmed)
+    }
+
+    /// API integration: a movie was added, edited or deleted: run the current
+    /// search again so the results aren't stale (an edited title may now match).
+    func observeCatalogChangesAndSearchAgain() async {
+        guard let observeCatalogChanges else { return }
+        for await _ in observeCatalogChanges() {
+            let current = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !current.isEmpty { await runSearch(current) }
+        }
     }
 
     private func runSearch(_ query: String) async {

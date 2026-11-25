@@ -65,4 +65,21 @@ struct SettingsStoreTests {
 
         #expect(restored?.theme == .light)
     }
+
+    /// API integration: Settings > Manage movies is off until turned on, and stays on.
+    @Test("movie management is off by default and persists")
+    func movieManagement() async {
+        let (store, suite) = makeStore()
+        defer { cleanUp(suite) }
+
+        var iterator = (await store.observe()).makeAsyncIterator()
+        #expect(await iterator.next()?.movieManagementEnabled == false)
+
+        await store.updateMovieManagement(true)
+        #expect(await iterator.next()?.movieManagementEnabled == true)
+
+        let reopened = SettingsStore(suiteName: suite)
+        var reopenedIterator = (await reopened.observe()).makeAsyncIterator()
+        #expect(await reopenedIterator.next()?.movieManagementEnabled == true)
+    }
 }

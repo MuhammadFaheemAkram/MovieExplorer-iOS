@@ -19,15 +19,23 @@ final class SettingsViewModel {
     private let observeSettings: ObserveSettingsUseCase
     private let updateTheme: UpdateThemeUseCase
     private let updateLanguage: UpdateLanguageUseCase
+    private let updateMovieManagement: UpdateMovieManagementUseCase
 
     init(
         observeSettings: ObserveSettingsUseCase,
         updateTheme: UpdateThemeUseCase,
-        updateLanguage: UpdateLanguageUseCase
+        updateLanguage: UpdateLanguageUseCase,
+        updateMovieManagement: UpdateMovieManagementUseCase
     ) {
         self.observeSettings = observeSettings
         self.updateTheme = updateTheme
         self.updateLanguage = updateLanguage
+        self.updateMovieManagement = updateMovieManagement
+    }
+
+    func setMovieManagementEnabled(_ enabled: Bool) {
+        settings.movieManagementEnabled = enabled
+        Task { await updateMovieManagement(enabled) }
     }
 
     /// Long-running: reflects the persisted settings (re-subscribes on each appear).

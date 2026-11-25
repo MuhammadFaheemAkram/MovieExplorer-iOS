@@ -29,12 +29,17 @@ final class AppEnvironment {
     private let observeSettings: ObserveSettingsUseCase
     private let updateTheme: UpdateThemeUseCase
     private let updateLanguage: UpdateLanguageUseCase
+    private let refreshFavorites: RefreshFavoritesUseCase
+    private let createMovie: CreateMovieUseCase
+    private let updateMovie: UpdateMovieUseCase
+    private let deleteMovie: DeleteMovieUseCase
+    private let observeCatalogChanges: ObserveCatalogChangesUseCase
+    private let updateMovieManagement: UpdateMovieManagementUseCase
 
-    /// Production wiring: fake service + SwiftData favorites + UserDefaults settings.
+    /// Production wiring: the Movie Explorer API + UserDefaults settings.
+    /// (API integration: the fake JSON service and the SwiftData favorites are gone.)
     convenience init() {
-        let container = PersistenceController.makeContainer()
-        let favoritesStore = FavoritesStore(modelContainer: container)
-        let movieRepository = MovieRepositoryImpl(service: FakeMovieService(), favoritesStore: favoritesStore)
+        let movieRepository = MovieRepositoryImpl(service: RemoteMovieService())
         let settingsRepository = SettingsRepositoryImpl(store: SettingsStore())
         self.init(movieRepository: movieRepository, settingsRepository: settingsRepository)
     }
@@ -51,6 +56,12 @@ final class AppEnvironment {
         self.observeSettings = ObserveSettingsUseCase(repository: settingsRepository)
         self.updateTheme = UpdateThemeUseCase(repository: settingsRepository)
         self.updateLanguage = UpdateLanguageUseCase(repository: settingsRepository)
+        self.refreshFavorites = RefreshFavoritesUseCase(repository: movieRepository)
+        self.createMovie = CreateMovieUseCase(repository: movieRepository)
+        self.updateMovie = UpdateMovieUseCase(repository: movieRepository)
+        self.deleteMovie = DeleteMovieUseCase(repository: movieRepository)
+        self.observeCatalogChanges = ObserveCatalogChangesUseCase(repository: movieRepository)
+        self.updateMovieManagement = UpdateMovieManagementUseCase(repository: settingsRepository)
     }
 
     // MARK: - App-wide streams
@@ -66,16 +77,22 @@ final class AppEnvironment {
         HomeViewModel(
             getTrendingMovies: getTrendingMovies,
             observeFavorites: observeFavorites,
-            toggleFavorite: toggleFavorite
+            toggleFavorite: toggleFavorite,
+            observeCatalogChanges: observeCatalogChanges,
+            observeSettings: observeSettings
         )
     }
 
     func makeSearchViewModel() -> SearchViewModel {
-        SearchViewModel(searchMovies: searchMovies)
+        SearchViewModel(searchMovies: searchMovies, observeCatalogChanges: observeCatalogChanges)
     }
 
     func makeFavoritesViewModel() -> FavoritesViewModel {
-        FavoritesViewModel(observeFavorites: observeFavorites, toggleFavorite: toggleFavorite)
+        FavoritesViewModel(
+            observeFavorites: observeFavorites,
+            toggleFavorite: toggleFavorite,
+            refreshFavorites: refreshFavorites
+        )
     }
 
     func makeMovieDetailsViewModel(movieID: Int) -> MovieDetailsViewModel {
@@ -83,7 +100,19 @@ final class AppEnvironment {
             movieID: movieID,
             getMovieDetails: getMovieDetails,
             observeFavorites: observeFavorites,
-            toggleFavorite: toggleFavorite
+            toggleFavorite: toggleFavorite,
+            deleteMovie: deleteMovie,
+            observeCatalogChanges: observeCatalogChanges,
+            observeSettings: observeSettings
+        )
+    }
+
+    func makeMovieFormViewModel(mode: MovieFormViewModel.Mode) -> MovieFormViewModel {
+        MovieFormViewModel(
+            mode: mode,
+            getMovieDetails: getMovieDetails,
+            createMovie: createMovie,
+            updateMovie: updateMovie
         )
     }
 
@@ -91,7 +120,8 @@ final class AppEnvironment {
         SettingsViewModel(
             observeSettings: observeSettings,
             updateTheme: updateTheme,
-            updateLanguage: updateLanguage
+            updateLanguage: updateLanguage,
+            updateMovieManagement: updateMovieManagement
         )
     }
 }

@@ -12,21 +12,82 @@ import SwiftUI
 /// via the route and loads the rest through its view model.
 struct MovieDetailsView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: MovieDetailsViewModel?
+    @State private var isEditing = false
+    @State private var isConfirmingDelete = false
     let movieID: Int
 
     var body: some View {
         content
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
-            .task {
-                guard viewModel == nil else { return }
-                let viewModel = environment.makeMovieDetailsViewModel(movieID: movieID)
-                self.viewModel = viewModel
-                async let loaded: Void = viewModel.load()
-                async let observed: Void = viewModel.observeFavoriteChanges()
-                _ = await (loaded, observed)
+            .toolbar { managementMenu }
+            .sheet(isPresented: $isEditing) {
+                // The view model reloads by itself: an edit is a catalog change.
+                MovieFormView(mode: .edit(movieID: movieID))
             }
+            .confirmationDialog(
+                "Delete this movie?",
+                isPresented: $isConfirmingDelete,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    Task { await viewModel?.delete() }
+                }
+            } message: {
+                Text("It is removed from the server for everyone, together with its favorite.")
+            }
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(
+                    get: { viewModel?.actionErrorMessage != nil },
+                    set: { if !$0 { viewModel?.actionErrorMessage = nil } }
+                ),
+                actions: { Button("OK") {} },
+                message: { Text(viewModel?.actionErrorMessage ?? "") }
+            )
+            .onChange(of: viewModel?.state) { _, state in
+                if state == .deleted { dismiss() }
+            }
+            .task {
+                let isFirstAppearance = viewModel == nil
+                let viewModel = self.viewModel ?? environment.makeMovieDetailsViewModel(movieID: movieID)
+                self.viewModel = viewModel
+                async let favorites: Void = viewModel.observeFavoriteChanges()
+                async let catalog: Void = viewModel.observeCatalogChangesAndReload()
+                async let setting: Void = viewModel.observeManagementSetting()
+                if isFirstAppearance { await viewModel.load() }
+                _ = await (favorites, catalog, setting)
+            }
+    }
+
+    /// API integration: Edit and Delete, only with Settings > Manage movies on.
+    @ToolbarContentBuilder
+    private var managementMenu: some ToolbarContent {
+        if let viewModel, viewModel.isMovieManagementEnabled, case .loaded = viewModel.state {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button {
+                        isEditing = true
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        isConfirmingDelete = true
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                } label: {
+                    if viewModel.isDeleting {
+                        ProgressView()
+                    } else {
+                        Label("Manage", systemImage: "ellipsis.circle")
+                    }
+                }
+                .accessibilityIdentifier("details.manage")
+            }
+        }
     }
 
     @ViewBuilder
@@ -41,6 +102,8 @@ struct MovieDetailsView: View {
                 }
             case .loaded(let movie):
                 details(for: movie, viewModel: viewModel)
+            case .deleted:
+                LoadingView() // only for the moment before the screen closes
             }
         } else {
             LoadingView()

@@ -19,9 +19,11 @@ struct SearchView: View {
             .navigationTitle("Search")
             .searchable(text: queryBinding, prompt: "Search movies")
             .task {
-                // The Combine debounce lives in the view model, so we only need to
-                // create it once — no long-running observation to restart.
-                if viewModel == nil { viewModel = environment.makeSearchViewModel() }
+                // The Combine debounce lives in the view model, so it's created once.
+                let viewModel = self.viewModel ?? environment.makeSearchViewModel()
+                if self.viewModel == nil { self.viewModel = viewModel }
+                // API integration: re-run the search after an add / edit / delete.
+                await viewModel.observeCatalogChangesAndSearchAgain()
             }
     }
 
@@ -40,7 +42,7 @@ struct SearchView: View {
                 EmptyStateView(
                     icon: "magnifyingglass",
                     title: "Search Movies",
-                    message: "Find a movie by title."
+                    message: "Find a movie by title or genre."
                 )
             case .loading:
                 LoadingView()

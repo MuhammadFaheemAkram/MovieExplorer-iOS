@@ -17,7 +17,10 @@ struct MovieDetailsViewModelTests {
             movieID: id,
             getMovieDetails: GetMovieDetailsUseCase(repository: repo),
             observeFavorites: ObserveFavoritesUseCase(repository: repo),
-            toggleFavorite: ToggleFavoriteUseCase(repository: repo)
+            toggleFavorite: ToggleFavoriteUseCase(repository: repo),
+            deleteMovie: DeleteMovieUseCase(repository: repo),
+            observeCatalogChanges: ObserveCatalogChangesUseCase(repository: repo),
+            observeSettings: ObserveSettingsUseCase(repository: FakeSettingsRepository())
         )
     }
 
@@ -45,5 +48,32 @@ struct MovieDetailsViewModelTests {
             Issue.record("Expected error state")
             return
         }
+    }
+
+    @Test("delete: the movie is deleted on the server and the state becomes .deleted")
+    func deleteSuccess() async {
+        let repo = FakeMovieRepository()
+        repo.detailsResult = .success(.fixture(id: 5))
+        let viewModel = makeViewModel(id: 5, repo: repo)
+        await viewModel.load()
+
+        await viewModel.delete()
+
+        #expect(repo.deletedIDs == [5])
+        #expect(viewModel.state == .deleted)
+    }
+
+    @Test("delete failure: the movie stays and the error is shown")
+    func deleteFailure() async {
+        let repo = FakeMovieRepository()
+        repo.detailsResult = .success(.fixture(id: 5))
+        repo.writeError = AppError.network
+        let viewModel = makeViewModel(id: 5, repo: repo)
+        await viewModel.load()
+
+        await viewModel.delete()
+
+        #expect(viewModel.state == .loaded(.fixture(id: 5)))
+        #expect(viewModel.actionErrorMessage == AppError.network.errorDescription)
     }
 }

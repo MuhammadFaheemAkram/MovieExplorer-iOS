@@ -21,8 +21,20 @@ struct FavoritesView: View {
             .task {
                 let viewModel = self.viewModel ?? environment.makeFavoritesViewModel()
                 if self.viewModel == nil { self.viewModel = viewModel }
-                await viewModel.observe()
+                // Listen first, then ask the server: the answer arrives through the stream.
+                async let observed: Void = viewModel.observe()
+                await viewModel.refresh()
+                _ = await observed
             }
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(
+                    get: { viewModel?.actionErrorMessage != nil },
+                    set: { if !$0 { viewModel?.actionErrorMessage = nil } }
+                ),
+                actions: { Button("OK") {} },
+                message: { Text(viewModel?.actionErrorMessage ?? "") }
+            )
     }
 
     @ViewBuilder
@@ -35,8 +47,12 @@ struct FavoritesView: View {
                 EmptyStateView(
                     icon: "heart",
                     title: "No Favorites Yet",
-                    message: "Movies you favorite will appear here — and stay available offline."
+                    message: "Movies you favorite are saved to the server and appear here."
                 )
+            case .error(let message):
+                ErrorView(message: message) {
+                    Task { await viewModel.refresh() }
+                }
             case .loaded(let movies):
                 List {
                     ForEach(movies) { movie in
@@ -55,6 +71,7 @@ struct FavoritesView: View {
                     }
                 }
                 .listStyle(.plain)
+                .refreshable { await viewModel.refresh(userInitiated: true) }
             }
         } else {
             LoadingView()

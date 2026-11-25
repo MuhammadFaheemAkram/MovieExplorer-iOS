@@ -36,4 +36,8 @@ final class SettingsRepositoryImpl: SettingsRepository {
     func updateLanguage(_ language: ContentLanguage) async {
         await store.updateLanguage(language)
     }
+
+    func updateMovieManagement(_ enabled: Bool) async {
+        await store.updateMovieManagement(enabled)
+    }
 }

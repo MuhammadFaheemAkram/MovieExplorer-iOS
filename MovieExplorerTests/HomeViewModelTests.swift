@@ -16,7 +16,9 @@ struct HomeViewModelTests {
         HomeViewModel(
             getTrendingMovies: GetTrendingMoviesUseCase(repository: repo),
             observeFavorites: ObserveFavoritesUseCase(repository: repo),
-            toggleFavorite: ToggleFavoriteUseCase(repository: repo)
+            toggleFavorite: ToggleFavoriteUseCase(repository: repo),
+            observeCatalogChanges: ObserveCatalogChangesUseCase(repository: repo),
+            observeSettings: ObserveSettingsUseCase(repository: FakeSettingsRepository())
         )
     }
 
